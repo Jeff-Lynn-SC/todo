@@ -762,6 +762,17 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); font-family:
       <span class="hs-label">Upkeep</span>
     </div>
 
+    <div class="hs-icon" onclick="openApp('hours')">
+      <div class="hs-icon-bg" style="--ic:#2f5d7c">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+          <circle cx="12" cy="13" r="8"/>
+          <polyline points="12,9 12,13 15,15" stroke-width="1.6"/>
+          <line x1="10" y1="2.5" x2="14" y2="2.5" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <span class="hs-label">Hours</span>
+    </div>
+
     <div class="hs-icon" onclick="openApp('radio')">
       <div class="hs-icon-bg" style="--ic:#3b4f8a">
         <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
@@ -866,6 +877,11 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); font-family:
 <!-- Upkeep (iframe) -->
 <div class="screen" id="screen-upkeep" style="overflow:hidden;padding:0">
   <iframe src="upkeep.html?v=1" style="width:100%;height:100%;border:none;display:block;" allowfullscreen></iframe>
+</div>
+
+<!-- Hours (iframe) -->
+<div class="screen" id="screen-hours" style="overflow:hidden;padding:0">
+  <iframe src="hours.html?v=1" style="width:100%;height:100%;border:none;display:block;" allowfullscreen></iframe>
 </div>
 
 <!-- Radio (iframe) -->
@@ -1060,7 +1076,7 @@ function addDays(dt, n) { const d = new Date(dt); d.setDate(d.getDate()+n); retu
 // ─────────────────────────────────────────────
 //  NAVIGATION
 // ─────────────────────────────────────────────
-const APP_TITLES = { cal:'Calendar', jeff:"Jeff's List", maryam:"Maryam's List", rhythm:'Rhythm', comehome:'Coming Home', train:'Train Alert', travel:'Travel Checklist', sourdough:'Sourdough', deutsch:'Deutsch', sudoku:'Sudoku', ninefold:'Ninefold', belege:'Belege', post:'Post', bp:'Blood Pressure', health:'Health', upkeep:'Upkeep', radio:'Radio' };
+const APP_TITLES = { cal:'Calendar', jeff:"Jeff's List", maryam:"Maryam's List", rhythm:'Rhythm', comehome:'Coming Home', train:'Train Alert', travel:'Travel Checklist', sourdough:'Sourdough', deutsch:'Deutsch', sudoku:'Sudoku', ninefold:'Ninefold', belege:'Belege', post:'Post', bp:'Blood Pressure', health:'Health', upkeep:'Upkeep', hours:'Hours', radio:'Radio' };
 
 // Screens that draw their own header, and their own way back to the launcher.
 const SELF_HEADED = { rhythm: true };

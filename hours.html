@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Hours</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap');
+
+:root {
+  --ink:#1a1a1a; --paper:#fffef9; --bg:#f5f0e8; --muted:#888; --border:#d8d4cc;
+  --acc:#2f5d7c; --acc-bg:#e3ecf2; --acc-dk:#1d3d54;
+  --warn:#c0392b; --ok:#4a7c59; --run:#c0392b;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);font-family:'DM Mono',monospace;color:var(--ink);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.page{padding:calc(var(--safe-t) + .75rem) 1rem calc(var(--safe-b) + 2.5rem);max-width:620px;margin:0 auto}
+.page-hdr{padding:1rem 0;border-bottom:2px solid var(--ink);margin-bottom:1.25rem}
+.page-title{font-family:'Playfair Display',serif;font-size:1.6rem;margin-bottom:.35rem}
+.page-meta{display:flex;gap:.6rem;flex-wrap:wrap;font-size:.68rem;color:var(--muted)}
+
+.hero{background:var(--paper);border:1.5px solid var(--border);padding:.9rem 1rem 1rem;margin-bottom:.85rem;display:flex;gap:1rem}
+.hero > div{flex:1}
+.hero-num{font-family:'Playfair Display',serif;font-size:2rem;line-height:1}
+.hero-lbl{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.3rem}
+.hero-sub{font-size:.66rem;color:var(--muted);margin-top:.3rem}
+
+.tab-bar{display:flex;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:.25rem 0 1rem}
+.tab-btn{flex:1;background:none;border:none;border-bottom:2px solid transparent;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);padding:.55rem 0;cursor:pointer}
+.tab-btn.active{color:var(--acc-dk);border-bottom-color:var(--acc);font-weight:500}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+.sec-lbl{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:1rem 0 .45rem;display:flex;justify-content:space-between}
+.sec-lbl:first-child{margin-top:0}
+
+.job{background:var(--paper);border:1.5px solid var(--border);border-left:4px solid var(--jc,var(--acc));padding:.7rem .85rem;margin-bottom:.5rem;display:flex;align-items:center;gap:.7rem}
+.job.running{background:#fdf3f1;border-color:#e8b9b2;border-left-color:var(--run)}
+.job-body{flex:1;min-width:0}
+.job-name{font-size:.88rem;font-weight:500}
+.job-meta{font-size:.62rem;color:var(--muted);margin-top:.2rem;line-height:1.5}
+.job-timer{font-size:1.05rem;color:var(--run);font-weight:500;margin-top:.2rem;font-variant-numeric:tabular-nums}
+.clock-btn{font-family:'DM Mono',monospace;font-size:.72rem;border:none;padding:.6rem .9rem;cursor:pointer;border-radius:2px;background:var(--acc);color:#fff;white-space:nowrap}
+.clock-btn.out{background:var(--run)}
+.clock-btn:active{opacity:.85}
+
+.ent{background:var(--paper);border:1.5px solid var(--border);border-left:4px solid var(--jc,var(--acc));padding:.5rem .75rem;margin-bottom:.35rem;display:flex;gap:.6rem;align-items:baseline;cursor:pointer}
+.ent-day{font-size:.7rem;width:4.6rem;flex-shrink:0}
+.ent-body{flex:1;min-width:0;font-size:.68rem}
+.ent-job{font-weight:500}
+.ent-note{color:var(--muted);font-style:italic;font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ent-dur{font-size:.75rem;text-align:right;white-space:nowrap}
+.ent-earn{font-size:.6rem;color:var(--muted);display:block}
+.wk-hdr{display:flex;justify-content:space-between;font-size:.64rem;color:var(--acc-dk);margin:1rem 0 .4rem;border-bottom:1px solid var(--border);padding-bottom:.2rem}
+
+.tbl{width:100%;border-collapse:collapse;font-size:.72rem;background:var(--paper);border:1.5px solid var(--border)}
+.tbl th{font-weight:500;font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:left;padding:.45rem .6rem;border-bottom:1.5px solid var(--border)}
+.tbl td{padding:.45rem .6rem;border-bottom:1px dashed var(--border)}
+.tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.tot td{font-weight:500;border-top:1.5px solid var(--ink);border-bottom:none}
+.dot{display:inline-block;width:.55rem;height:.55rem;border-radius:50%;margin-right:.4rem;vertical-align:middle}
+
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin:.5rem 0 .2rem;background:var(--paper);border:1.5px solid var(--border);padding:.5rem .5rem 0}
+.bar{flex:1;background:var(--acc);min-height:1px;position:relative}
+.bar.cur{background:var(--acc-dk)}
+.bar-lbls{display:flex;gap:3px;padding:0 .5rem;font-size:.5rem;color:var(--muted)}
+.bar-lbls span{flex:1;text-align:center}
+
+.toolbar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.6rem}
+.sel,.inp{font-family:'DM Mono',monospace;font-size:.72rem;border:1.5px solid var(--border);background:var(--paper);padding:.35rem .5rem;color:var(--ink);border-radius:2px}
+.nav-btn{background:none;border:1.5px solid var(--border);font-family:'DM Mono',monospace;font-size:.75rem;padding:.3rem .6rem;cursor:pointer;border-radius:2px}
+.period{font-size:.8rem;font-weight:500;flex:1;text-align:center}
+
+.empty{text-align:center;font-size:.72rem;color:var(--muted);padding:1.25rem 0;line-height:1.6}
+
+.card{background:var(--paper);border:1.5px solid var(--border);border-left:4px solid var(--acc);margin-bottom:.85rem;padding:.9rem 1rem}
+.card-title-row{font-size:.72rem;font-weight:500;color:var(--acc-dk);margin-bottom:.6rem}
+.field-group{display:flex;flex-direction:column;gap:3px;margin-bottom:.6rem}
+.field-lbl{font-size:.62rem;color:var(--muted)}
+.field-inp{font-family:'DM Mono',monospace;font-size:.85rem;border:none;border-bottom:1.5px solid var(--border);background:transparent;outline:none;color:var(--ink);padding:3px 0;width:100%;border-radius:0}
+.field-inp:focus{border-bottom-color:var(--acc)}
+.field-row{display:flex;gap:.75rem}
+.field-row .field-group{flex:1}
+.field-error{font-size:.62rem;color:var(--warn);min-height:1em}
+.save-btn{width:100%;margin-top:.5rem;background:var(--acc);color:#fff;border:none;font-family:'DM Mono',monospace;font-size:.8rem;padding:.7rem 1rem;cursor:pointer;border-radius:2px}
+.ghost-btn{background:none;border:1.5px solid var(--acc);color:var(--acc-dk);font-family:'DM Mono',monospace;font-size:.72rem;padding:.45rem 1rem;cursor:pointer;border-radius:2px}
+.del-btn{background:none;border:none;color:var(--warn);font-family:'DM Mono',monospace;font-size:.68rem;cursor:pointer;padding:0}
+.help{font-size:.65rem;color:var(--muted);line-height:1.6;margin-top:.4rem}
+.add-row{display:flex;gap:.5rem;margin:.6rem 0 0}
+.swatches{display:flex;gap:.4rem;flex-wrap:wrap}
+.sw{width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.sw.on{border-color:var(--ink)}
+
+.save-indicator{font-size:.62rem;color:var(--muted);min-height:1.2em;text-align:right;padding-top:.25rem}
+
+.modal{display:none;position:fixed;inset:0;background:rgba(245,240,232,.96);align-items:center;justify-content:center;z-index:9999;padding:1.5rem;overflow-y:auto}
+.modal.show{display:flex}
+.modal-box{background:var(--paper);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:1.5rem;width:100%;max-width:400px;display:flex;flex-direction:column;gap:.5rem;margin:auto}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:.3rem}
+.modal-msg{font-size:.72rem;color:var(--warn);min-height:1em}
+.modal-inp{font-family:'DM Mono',monospace;font-size:.82rem;border:2px solid var(--ink);background:var(--bg);padding:.5rem .65rem;outline:none;width:100%}
+.modal-hint{font-size:.65rem;color:var(--muted);line-height:1.5}
+.modal-save{font-family:'DM Mono',monospace;font-size:.8rem;background:var(--ink);color:var(--paper);border:none;padding:.6rem 1.2rem;cursor:pointer;border-radius:2px}
+.modal-row{display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;margin-top:.4rem}
+.modal-cancel{background:none;border:none;font-family:'DM Mono',monospace;font-size:.75rem;color:var(--muted);cursor:pointer}
+.preview{font-size:.64rem;line-height:1.6;background:var(--bg);border:1px solid var(--border);padding:.5rem .6rem;max-height:220px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+
+<div id="pat-modal" class="modal">
+  <div class="modal-box">
+    <div class="modal-title">GitHub Token</div>
+    <div class="modal-msg" id="pat-msg"></div>
+    <input id="pat-input" class="modal-inp" type="password" placeholder="ghp_…" autocomplete="off" spellcheck="false">
+    <div class="modal-hint">Same token as the main Home app.</div>
+    <div class="modal-row"><button id="pat-save" class="modal-save">Save token</button></div>
+  </div>
+</div>
+
+<!-- entry editor -->
+<div id="ent-modal" class="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="em-title">Add hours</div>
+    <div class="field-group">
+      <div class="field-lbl">Job</div>
+      <select id="em-job" class="field-inp"></select>
+    </div>
+    <div class="field-group">
+      <div class="field-lbl">Date</div>
+      <input id="em-date" class="field-inp" type="date">
+    </div>
+    <div class="field-row">
+      <div class="field-group"><div class="field-lbl">In</div><input id="em-in" class="field-inp" type="time"></div>
+      <div class="field-group"><div class="field-lbl">Out</div><input id="em-out" class="field-inp" type="time"></div>
+      <div class="field-group"><div class="field-lbl">Break (min)</div><input id="em-break" class="field-inp" type="number" inputmode="numeric" min="0" value="0"></div>
+    </div>
+    <div class="field-group">
+      <div class="field-lbl">Rate €/h (blank = job rate)</div>
+      <input id="em-rate" class="field-inp" type="number" inputmode="decimal" step="0.01" min="0">
+    </div>
+    <div class="field-group">
+      <div class="field-lbl">Note</div>
+      <input id="em-note" class="field-inp" type="text" placeholder="optional">
+    </div>
+    <div class="field-error" id="em-err"></div>
+    <div class="modal-row">
+      <button id="em-save" class="modal-save">Save</button>
+      <button class="modal-cancel" onclick="closeModal('ent-modal')">Cancel</button>
+      <span style="flex:1"></span>
+      <button id="em-del" class="del-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- job editor -->
+<div id="job-modal" class="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="jm-title">New job</div>
+    <div class="field-group"><div class="field-lbl">Name</div><input id="jm-name" class="field-inp" type="text" placeholder="VHS Landsberg"></div>
+    <div class="field-group"><div class="field-lbl">Hourly rate €</div><input id="jm-rate" class="field-inp" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0"></div>
+    <div class="field-group"><div class="field-lbl">Colour</div><div class="swatches" id="jm-sw"></div></div>
+    <label style="font-size:.7rem;display:flex;gap:.4rem;align-items:center"><input type="checkbox" id="jm-arch"> Archived (hidden from the clock)</label>
+    <div class="field-error" id="jm-err"></div>
+    <div class="modal-row">
+      <button id="jm-save" class="modal-save">Save</button>
+      <button class="modal-cancel" onclick="closeModal('job-modal')">Cancel</button>
+      <span style="flex:1"></span>
+      <button id="jm-del" class="del-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- import preview -->
+<div id="imp-modal" class="modal">
+  <div class="modal-box">
+    <div class="modal-title">Import</div>
+    <div class="modal-hint" id="imp-sum"></div>
+    <label style="font-size:.7rem;display:flex;gap:.4rem;align-items:center" id="imp-df-row"><input type="checkbox" id="imp-dayfirst"> Dates are day-first (31/01/2024)</label>
+    <div class="preview" id="imp-prev"></div>
+    <div class="field-error" id="imp-err"></div>
+    <div class="modal-row">
+      <button id="imp-go" class="modal-save">Import</button>
+      <button class="modal-cancel" onclick="closeModal('imp-modal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="page-hdr">
+    <div class="page-title">Hours</div>
+    <div class="page-meta"><span id="meta-today"></span><span id="meta-count"></span></div>
+  </div>
+
+  <div class="hero">
+    <div><div class="hero-lbl">Today</div><div class="hero-num" id="h-today">0:00</div></div>
+    <div><div class="hero-lbl">This week</div><div class="hero-num" id="h-week">0:00</div><div class="hero-sub" id="h-week-e"></div></div>
+    <div><div class="hero-lbl">This month</div><div class="hero-num" id="h-month">0:00</div><div class="hero-sub" id="h-month-e"></div></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="clock">Clock</button>
+    <button class="tab-btn" data-tab="log">Log</button>
+    <button class="tab-btn" data-tab="report">Reports</button>
+    <button class="tab-btn" data-tab="jobs">Jobs</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-clock">
+    <div id="clock-list"></div>
+    <div class="add-row">
+      <button class="ghost-btn" onclick="openEntry()">+ Add hours manually</button>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="toolbar">
+      <select class="sel" id="log-job"></select>
+      <span style="flex:1"></span>
+      <button class="ghost-btn" onclick="openEntry()">+ Add</button>
+    </div>
+    <div id="log-list"></div>
+    <div class="add-row" style="justify-content:center"><button class="ghost-btn" id="log-more">Show older</button></div>
+  </div>
+
+  <div class="tab-panel" id="tab-report">
+    <div class="toolbar">
+      <select class="sel" id="rp-mode">
+        <option value="w">Week</option><option value="m" selected>Month</option><option value="y">Year</option><option value="c">Custom</option>
+      </select>
+      <button class="nav-btn" id="rp-prev">‹</button>
+      <div class="period" id="rp-label"></div>
+      <button class="nav-btn" id="rp-next">›</button>
+    </div>
+    <div class="toolbar" id="rp-custom" style="display:none">
+      <input type="date" class="inp" id="rp-from"> → <input type="date" class="inp" id="rp-to">
+    </div>
+    <div id="rp-body"></div>
+    <div class="sec-lbl" style="margin-top:1.2rem"><span id="rp-chart-lbl">Last 12 months</span></div>
+    <div class="bars" id="rp-bars"></div>
+    <div class="bar-lbls" id="rp-bar-lbls"></div>
+    <div class="add-row">
+      <button class="ghost-btn" id="rp-csv">Export this period (CSV)</button>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-jobs">
+    <div id="job-list"></div>
+    <div class="add-row"><button class="ghost-btn" onclick="openJob()">+ New job</button></div>
+
+    <div class="card" style="margin-top:1.4rem">
+      <div class="card-title-row">Import from HoursTracker</div>
+      <div class="help">In HoursTracker on your phone: export as CSV (all jobs, full date range), get the file onto this device, then pick it here. You'll see a preview before anything is saved. Entries already here (same job and start time) are skipped, so re-importing is safe.</div>
+      <div class="add-row"><input type="file" id="imp-file" accept=".csv,text/csv,text/plain" style="font-size:.7rem"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title-row">Export everything</div>
+      <div class="add-row"><button class="ghost-btn" id="all-csv">All entries (CSV)</button></div>
+    </div>
+  </div>
+
+  <div class="save-indicator" id="saveIndicator"></div>
+</div>
+
+<script>
+const REPO = 'Jeff-Lynn-SC/todo';
+const FILE = 'hours.json';
+const CACHE_KEY = 'hours_data';
+const ghUrl = p => `https://api.github.com/repos/${REPO}/contents/${p}`;
+const COLOURS = ['#2f5d7c','#4a7c59','#8a5a1e','#7b3f6e','#c0392b','#c98a1b','#3b4f8a','#2d6a5a','#666'];
+
+// ── token (shared with the rest of Home) ──
+const getPat = () => localStorage.getItem('gh_pat');
+function showPat(msg){
+  document.getElementById('pat-modal').classList.add('show');
+  document.getElementById('pat-msg').textContent = msg || '';
+  setTimeout(() => document.getElementById('pat-input').focus(), 120);
+}
+document.getElementById('pat-save').addEventListener('click', () => {
+  const v = document.getElementById('pat-input').value.trim();
+  if (!v) return;
+  localStorage.setItem('gh_pat', v);
+  closeModal('pat-modal');
+  loadData();
+});
+document.getElementById('pat-input').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('pat-save').click(); });
+
+// ── GitHub ──
+async function ghGet(path){
+  const pat = getPat();
+  if (!pat){ showPat(); return null; }
+  const res = await fetch(ghUrl(path) + '?t=' + Date.now(), { headers:{ Authorization:`token ${pat}`, Accept:'application/vnd.github.v3+json' }, cache:'no-store' });
+  if (res.status === 401){ localStorage.removeItem('gh_pat'); showPat('Token rejected. Enter it again.'); return null; }
+  if (res.status === 404) return null;
+  if (!res.ok){ setInd(`GitHub error ${res.status}`); return null; }
+  const j = await res.json();
+  // files over 1 MB come back without inline content
+  if (j && !j.content && j.git_url){
+    const b = await fetch(j.git_url, { headers:{ Authorization:`token ${pat}` }, cache:'no-store' });
+    if (b.ok){ const bj = await b.json(); j.content = bj.content; }
+  }
+  return j;
+}
+async function ghPut(path, data, msg, sha){
+  const pat = getPat(); if (!pat) return null;
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  const body = { message: msg, content, branch: 'main' };
+  if (sha) body.sha = sha;
+  const res = await fetch(ghUrl(path), { method:'PUT',
+    headers:{ Authorization:`token ${pat}`, Accept:'application/vnd.github.v3+json', 'Content-Type':'application/json' },
+    body: JSON.stringify(body) });
+  return res.ok ? res.json() : null;
+}
+const decode = c => JSON.parse(decodeURIComponent(escape(atob(c.replace(/\s/g, '')))));
+
+// ── store: every record has id + updatedAt; deletes are tombstones so they travel between devices ──
+let jobs = [], entries = [];
+let saveTimer = null;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowIso = () => new Date().toISOString();
+function setInd(t){ document.getElementById('saveIndicator').textContent = t; }
+function saveLocal(){ try { localStorage.setItem(CACHE_KEY, JSON.stringify({ jobs, entries })); } catch(e){} }
+const liveJobs = () => jobs.filter(j => !j.deleted);
+const liveEntries = () => entries.filter(e => !e.deleted);
+const jobById = id => jobs.find(j => j.id === id);
+
+function merge(a, b){
+  const m = new Map();
+  for (const x of a) m.set(x.id, x);
+  for (const x of b){
+    const t = m.get(x.id);
+    if (!t || String(x.updatedAt||'') > String(t.updatedAt||'')) m.set(x.id, x);
+  }
+  return [...m.values()];
+}
+function mergeRemote(r){
+  if (Array.isArray(r.jobs)) jobs = merge(jobs, r.jobs);
+  if (Array.isArray(r.entries)) entries = merge(entries, r.entries);
+}
+function scheduleSave(){
+  saveLocal(); render();
+  if (saveTimer) clearTimeout(saveTimer);
+  setInd('…');
+  saveTimer = setTimeout(doSave, 1200);
+}
+async function doSave(){
+  try {
+    const meta = await ghGet(FILE);
+    if (meta && meta.content){ try { mergeRemote(decode(meta.content)); } catch(e){} }
+    const ok = await ghPut(FILE, { v:1, updated:nowIso(), jobs, entries }, 'update hours', meta && meta.sha);
+    saveLocal(); render();
+    setInd(ok ? 'saved ✓' : 'save failed, kept on this device');
+  } catch(e){ setInd('save failed, kept on this device'); }
+  setTimeout(() => setInd(''), 2500);
+}
+async function loadData(){
+  try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); jobs = c.jobs || []; entries = c.entries || []; } catch(e){ jobs = []; entries = []; }
+  render();
+  if (!getPat()){ showPat(); return; }
+  const meta = await ghGet(FILE);
+  if (meta && meta.content){
+    try { mergeRemote(decode(meta.content)); saveLocal(); render(); } catch(e){}
+  }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && getPat()) loadData(); });
+
+// ── time helpers ──
+const pad = n => String(n).padStart(2,'0');
+const dayStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const timeStr = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtDay = d => `${DOW[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;
+function fmtHM(min){ min = Math.round(min); const s = min < 0 ? '-' : ''; min = Math.abs(min); return `${s}${Math.floor(min/60)}:${pad(min%60)}`; }
+const fmtDec = min => (min/60).toFixed(2);
+const fmtEur = v => '€' + v.toLocaleString('de-DE', { minimumFractionDigits:2, maximumFractionDigits:2 });
+function weekStart(d){ const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const k = (x.getDay()+6)%7; x.setDate(x.getDate()-k); return x; }
+function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-n); const y = new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/864e5+1)/7); }
+
+function entMinutes(e, now = Date.now()){
+  const s = new Date(e.start).getTime();
+  const en = e.end ? new Date(e.end).getTime() : now;
+  return Math.max(0, (en - s)/60000 - (e.breakMin||0));
+}
+function entRate(e){ if (e.rate != null && e.rate !== '') return +e.rate; const j = jobById(e.jobId); return j ? (+j.rate||0) : 0; }
+const entEarn = e => entMinutes(e)/60 * entRate(e);
+function inRange(e, a, b){ const s = new Date(e.start); return s >= a && s < b; }
+function sumRange(a, b, jobId){
+  let m = 0, eur = 0;
+  for (const e of liveEntries()){ if (jobId && e.jobId !== jobId) continue; if (inRange(e, a, b)){ m += entMinutes(e); eur += entEarn(e); } }
+  return { m, eur };
+}
+
+// ── render ──
+function render(){
+  const now = new Date();
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const d1 = new Date(d0); d1.setDate(d1.getDate()+1);
+  const w0 = weekStart(now), w1 = new Date(w0); w1.setDate(w1.getDate()+7);
+  const m0 = new Date(now.getFullYear(), now.getMonth(), 1), m1 = new Date(now.getFullYear(), now.getMonth()+1, 1);
+  const t = sumRange(d0, d1), w = sumRange(w0, w1), m = sumRange(m0, m1);
+  document.getElementById('h-today').textContent = fmtHM(t.m);
+  document.getElementById('h-week').textContent = fmtHM(w.m);
+  document.getElementById('h-week-e').textContent = w.eur ? fmtEur(w.eur) : '';
+  document.getElementById('h-month').textContent = fmtHM(m.m);
+  document.getElementById('h-month-e').textContent = m.eur ? fmtEur(m.eur) : '';
+  document.getElementById('meta-today').textContent = `${fmtDay(now)} · KW ${isoWeek(now)}`;
+  document.getElementById('meta-count').textContent = `${liveEntries().length} entries`;
+  renderClock(); renderLog(); renderReport(); renderJobs();
+}
+
+function running(jobId){ return liveEntries().find(e => e.jobId === jobId && !e.end); }
+
+function renderClock(){
+  const el = document.getElementById('clock-list');
+  const js = liveJobs().filter(j => !j.archived);
+  if (!js.length){ el.innerHTML = `<div class="empty">No jobs yet.<br>Add one under Jobs, or import your HoursTracker file there.</div>`; return; }
+  const now = new Date();
+  const w0 = weekStart(now), w1 = new Date(w0); w1.setDate(w1.getDate()+7);
+  // running jobs first, then most recently used
+  const last = id => { let t = ''; for (const e of liveEntries()) if (e.jobId === id && e.start > t) t = e.start; return t; };
+  js.sort((a,b) => (!!running(b.id) - !!running(a.id)) || last(b.id).localeCompare(last(a.id)));
+  el.innerHTML = js.map(j => {
+    const r = running(j.id);
+    const wk = sumRange(w0, w1, j.id);
+    return `<div class="job${r?' running':''}" style="--jc:${j.color||'var(--acc)'}">
+      <div class="job-body">
+        <div class="job-name">${esc(j.name)}</div>
+        ${r ? `<div class="job-timer" data-run="${r.id}">${fmtHMS(r)}</div><div class="job-meta">since ${timeStr(new Date(r.start))}${r.breakMin?` · break ${r.breakMin} min`:''}</div>`
+            : `<div class="job-meta">This week ${fmtHM(wk.m)}${j.rate?` · ${fmtEur(+j.rate)}/h`:''}</div>`}
+      </div>
+      ${r ? `<button class="ghost-btn" style="padding:.5rem .6rem" onclick="addBreak('${r.id}')">+15 break</button>` : ''}
+      <button class="clock-btn${r?' out':''}" onclick="toggleClock('${j.id}')">${r ? 'Clock out' : 'Clock in'}</button>
+    </div>`;
+  }).join('');
+}
+function fmtHMS(e){ const s = Math.max(0, Math.floor((Date.now() - new Date(e.start).getTime())/1000 - (e.breakMin||0)*60)); return `${Math.floor(s/3600)}:${pad(Math.floor(s/60)%60)}:${pad(s%60)}`; }
+setInterval(() => {
+  document.querySelectorAll('[data-run]').forEach(n => { const e = entries.find(x => x.id === n.dataset.run); if (e) n.textContent = fmtHMS(e); });
+}, 1000);
+setInterval(() => { if (liveEntries().some(e => !e.end)) { const a = document.activeElement; if (!a || a.tagName === 'BODY') render(); } }, 60000);
+
+function toggleClock(jobId){
+  const r = running(jobId);
+  const ts = nowIso();
+  if (r){ r.end = ts; r.updatedAt = ts; }
+  else entries.push({ id:uid(), jobId, start:ts, end:null, breakMin:0, note:'', updatedAt:ts });
+  scheduleSave();
+}
+function addBreak(id){ const e = entries.find(x => x.id === id); if (!e) return; e.breakMin = (e.breakMin||0) + 15; e.updatedAt = nowIso(); scheduleSave(); }
+
+let logLimit = 8; // weeks shown
+document.getElementById('log-more').addEventListener('click', () => { logLimit += 12; renderLog(); });
+document.getElementById('log-job').addEventListener('change', () => { logLimit = 8; renderLog(); });
+function renderLog(){
+  const sel = document.getElementById('log-job');
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">All jobs</option>` + liveJobs().map(j => `<option value="${j.id}">${esc(j.name)}</option>`).join('');
+  sel.value = cur;
+  const list = liveEntries().filter(e => !cur || e.jobId === cur).sort((a,b) => b.start.localeCompare(a.start));
+  const el = document.getElementById('log-list');
+  if (!list.length){ el.innerHTML = `<div class="empty">Nothing logged yet.</div>`; document.getElementById('log-more').style.display='none'; return; }
+  const weeks = new Map();
+  for (const e of list){ const k = dayStr(weekStart(new Date(e.start))); if (!weeks.has(k)) weeks.set(k, []); weeks.get(k).push(e); }
+  const keys = [...weeks.keys()];
+  document.getElementById('log-more').style.display = keys.length > logLimit ? '' : 'none';
+  el.innerHTML = keys.slice(0, logLimit).map(k => {
+    const es = weeks.get(k);
+    const ws = new Date(k + 'T00:00');
+    const tm = es.reduce((s,e) => s + entMinutes(e), 0), te = es.reduce((s,e) => s + entEarn(e), 0);
+    return `<div class="wk-hdr"><span>KW ${isoWeek(ws)} · ${ws.getDate()} ${MON[ws.getMonth()]} ${ws.getFullYear()}</span><span>${fmtHM(tm)}${te?` · ${fmtEur(te)}`:''}</span></div>` +
+      es.map(e => {
+        const j = jobById(e.jobId) || { name:'?', color:'#999' };
+        const s = new Date(e.start), en = e.end ? new Date(e.end) : null;
+        const earn = entEarn(e);
+        return `<div class="ent" style="--jc:${j.color||'var(--acc)'}" onclick="openEntry('${e.id}')">
+          <div class="ent-day">${fmtDay(s)}</div>
+          <div class="ent-body"><span class="ent-job">${esc(j.name)}</span> ${timeStr(s)}–${en ? timeStr(en) : '<b style="color:var(--run)">now</b>'}${e.breakMin?` <span style="color:var(--muted)">(−${e.breakMin}m)</span>`:''}
+            ${e.note ? `<div class="ent-note">${esc(e.note)}</div>` : ''}</div>
+          <div class="ent-dur">${fmtHM(entMinutes(e))}${earn ? `<span class="ent-earn">${fmtEur(earn)}</span>` : ''}</div>
+        </div>`;
+      }).join('');
+  }).join('');
+}
+
+// ── reports ──
+let rpAnchor = new Date();
+const rpMode = () => document.getElementById('rp-mode').value;
+function rpRange(){
+  const a = rpAnchor, mode = rpMode();
+  if (mode === 'w'){ const s = weekStart(a), e = new Date(s); e.setDate(e.getDate()+7); return [s, e, `KW ${isoWeek(s)} · ${s.getDate()}.${s.getMonth()+1}.–${new Date(e-864e5).getDate()}.${new Date(e-864e5).getMonth()+1}.${e.getFullYear()}`]; }
+  if (mode === 'm'){ const s = new Date(a.getFullYear(), a.getMonth(), 1); return [s, new Date(a.getFullYear(), a.getMonth()+1, 1), `${MON[s.getMonth()]} ${s.getFullYear()}`]; }
+  if (mode === 'y'){ const s = new Date(a.getFullYear(), 0, 1); return [s, new Date(a.getFullYear()+1, 0, 1), String(s.getFullYear())]; }
+  const f = document.getElementById('rp-from').value, t = document.getElementById('rp-to').value;
+  const s = f ? new Date(f+'T00:00') : new Date(2000,0,1);
+  const e = t ? new Date(t+'T00:00') : new Date(); if (t) e.setDate(e.getDate()+1);
+  return [s, e, 'Custom'];
+}
+function shiftRp(dir){
+  const m = rpMode(), a = new Date(rpAnchor);
+  if (m === 'w') a.setDate(a.getDate()+7*dir);
+  else if (m === 'm') a.setMonth(a.getMonth()+dir, 1);
+  else if (m === 'y') a.setFullYear(a.getFullYear()+dir);
+  rpAnchor = a; renderReport();
+}
+document.getElementById('rp-prev').onclick = () => shiftRp(-1);
+document.getElementById('rp-next').onclick = () => shiftRp(1);
+document.getElementById('rp-mode').onchange = () => { document.getElementById('rp-custom').style.display = rpMode()==='c' ? '' : 'none'; renderReport(); };
+document.getElementById('rp-from').onchange = renderReport;
+document.getElementById('rp-to').onchange = renderReport;
+
+function renderReport(){
+  const [a, b, label] = rpRange();
+  const custom = rpMode() === 'c';
+  document.getElementById('rp-label').textContent = label;
+  document.getElementById('rp-prev').style.visibility = document.getElementById('rp-next').style.visibility = custom ? 'hidden' : '';
+  const rows = liveJobs().map(j => {
+    const es = liveEntries().filter(e => e.jobId === j.id && inRange(e, a, b));
+    const days = new Set(es.map(e => dayStr(new Date(e.start)))).size;
+    return { j, n: es.length, days, ...sumRange(a, b, j.id) };
+  }).filter(r => r.n);
+  const tm = rows.reduce((s,r) => s + r.m, 0), te = rows.reduce((s,r) => s + r.eur, 0), tn = rows.reduce((s,r) => s + r.n, 0);
+  document.getElementById('rp-body').innerHTML = rows.length ? `<table class="tbl">
+    <tr><th>Job</th><th class="n">Shifts</th><th class="n">Hours</th><th class="n">Dec.</th><th class="n">Earned</th></tr>
+    ${rows.sort((x,y) => y.m - x.m).map(r => `<tr><td><span class="dot" style="background:${r.j.color||'var(--acc)'}"></span>${esc(r.j.name)}</td><td class="n">${r.n}</td><td class="n">${fmtHM(r.m)}</td><td class="n">${fmtDec(r.m)}</td><td class="n">${r.eur?fmtEur(r.eur):'–'}</td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="n">${tn}</td><td class="n">${fmtHM(tm)}</td><td class="n">${fmtDec(tm)}</td><td class="n">${te?fmtEur(te):'–'}</td></tr>
+  </table>` : `<div class="empty">No hours in this period.</div>`;
+
+  // chart: 12 weeks in week mode, 12 months otherwise
+  const bars = [], lbls = [];
+  const wk = rpMode() === 'w';
+  document.getElementById('rp-chart-lbl').textContent = wk ? 'Last 12 weeks' : 'Last 12 months';
+  for (let i = 11; i >= 0; i--){
+    let s, e, l;
+    if (wk){ s = weekStart(rpAnchor); s.setDate(s.getDate()-7*i); e = new Date(s); e.setDate(e.getDate()+7); l = isoWeek(s); }
+    else { const base = custom ? new Date() : rpAnchor; s = new Date(base.getFullYear(), base.getMonth()-i, 1); e = new Date(s.getFullYear(), s.getMonth()+1, 1); l = MON[s.getMonth()][0]; }
+    bars.push({ m: sumRange(s, e).m, cur: i === 0 }); lbls.push(l);
+  }
+  const mx = Math.max(60, ...bars.map(x => x.m));
+  document.getElementById('rp-bars').innerHTML = bars.map(x => `<div class="bar${x.cur?' cur':''}" style="height:${(x.m/mx*100).toFixed(1)}%" title="${fmtHM(x.m)}"></div>`).join('');
+  document.getElementById('rp-bar-lbls').innerHTML = lbls.map(l => `<span>${l}</span>`).join('');
+}
+
+// ── jobs ──
+function renderJobs(){
+  const el = document.getElementById('job-list');
+  const js = liveJobs();
+  if (!js.length){ el.innerHTML = `<div class="empty">No jobs yet.</div>`; return; }
+  el.innerHTML = js.sort((a,b) => (!!a.archived - !!b.archived) || a.name.localeCompare(b.name)).map(j => {
+    const n = liveEntries().filter(e => e.jobId === j.id).length;
+    return `<div class="job" style="--jc:${j.color||'var(--acc)'};cursor:pointer${j.archived?';opacity:.55':''}" onclick="openJob('${j.id}')">
+      <div class="job-body"><div class="job-name">${esc(j.name)}${j.archived?' <span style="font-size:.6rem;color:var(--muted)">(archived)</span>':''}</div>
+      <div class="job-meta">${j.rate?fmtEur(+j.rate)+'/h · ':''}${n} entries</div></div></div>`;
+  }).join('');
+}
+let editJobId = null, jobColour = COLOURS[0];
+function openJob(id){
+  editJobId = id || null;
+  const j = id ? jobById(id) : null;
+  document.getElementById('jm-title').textContent = j ? 'Edit job' : 'New job';
+  document.getElementById('jm-name').value = j ? j.name : '';
+  document.getElementById('jm-rate').value = j && j.rate ? j.rate : '';
+  document.getElementById('jm-arch').checked = !!(j && j.archived);
+  document.getElementById('jm-del').style.display = j ? '' : 'none';
+  document.getElementById('jm-err').textContent = '';
+  jobColour = j && j.color || COLOURS[liveJobs().length % COLOURS.length];
+  drawSwatches();
+  document.getElementById('job-modal').classList.add('show');
+  setTimeout(() => document.getElementById('jm-name').focus(), 100);
+}
+function drawSwatches(){
+  document.getElementById('jm-sw').innerHTML = COLOURS.map(c => `<div class="sw${c===jobColour?' on':''}" style="background:${c}" onclick="jobColour='${c}';drawSwatches()"></div>`).join('');
+}
+document.getElementById('jm-save').onclick = () => {
+  const name = document.getElementById('jm-name').value.trim();
+  if (!name){ document.getElementById('jm-err').textContent = 'Give it a name.'; return; }
+  const rate = parseFloat(document.getElementById('jm-rate').value) || 0;
+  const ts = nowIso();
+  if (editJobId){ Object.assign(jobById(editJobId), { name, rate, color:jobColour, archived:document.getElementById('jm-arch').checked, updatedAt:ts }); }
+  else jobs.push({ id:uid(), name, rate, color:jobColour, archived:document.getElementById('jm-arch').checked, updatedAt:ts });
+  closeModal('job-modal'); scheduleSave();
+};
+document.getElementById('jm-del').onclick = () => {
+  const j = jobById(editJobId); if (!j) return;
+  const n = liveEntries().filter(e => e.jobId === j.id).length;
+  if (!confirm(n ? `Delete "${j.name}" and its ${n} entries? (Archiving keeps them.)` : `Delete "${j.name}"?`)) return;
+  const ts = nowIso();
+  j.deleted = true; j.updatedAt = ts;
+  for (const e of entries) if (e.jobId === j.id && !e.deleted){ e.deleted = true; e.updatedAt = ts; }
+  closeModal('job-modal'); scheduleSave();
+};
+
+// ── entry editor ──
+let editEntId = null;
+function openEntry(id){
+  if (!liveJobs().length){ openJob(); return; }
+  editEntId = id || null;
+  const e = id ? entries.find(x => x.id === id) : null;
+  document.getElementById('em-title').textContent = e ? 'Edit entry' : 'Add hours';
+  document.getElementById('em-job').innerHTML = liveJobs().filter(j => !j.archived || (e && e.jobId === j.id)).map(j => `<option value="${j.id}">${esc(j.name)}</option>`).join('');
+  const s = e ? new Date(e.start) : new Date();
+  const en = e && e.end ? new Date(e.end) : (e ? null : new Date());
+  if (!e){ s.setHours(s.getHours()-1); }
+  document.getElementById('em-job').value = e ? e.jobId : (document.getElementById('log-job').value || liveJobs().filter(j=>!j.archived)[0]?.id || '');
+  document.getElementById('em-date').value = dayStr(s);
+  document.getElementById('em-in').value = timeStr(s);
+  document.getElementById('em-out').value = en ? timeStr(en) : '';
+  document.getElementById('em-break').value = e ? (e.breakMin||0) : 0;
+  document.getElementById('em-rate').value = e && e.rate != null ? e.rate : '';
+  document.getElementById('em-note').value = e ? (e.note||'') : '';
+  document.getElementById('em-del').style.display = e ? '' : 'none';
+  document.getElementById('em-err').textContent = '';
+  document.getElementById('ent-modal').classList.add('show');
+}
+document.getElementById('em-save').onclick = () => {
+  const jobId = document.getElementById('em-job').value;
+  const d = document.getElementById('em-date').value, ti = document.getElementById('em-in').value, to = document.getElementById('em-out').value;
+  const err = document.getElementById('em-err');
+  if (!jobId || !d || !ti){ err.textContent = 'Job, date and start time are needed.'; return; }
+  const start = new Date(`${d}T${ti}`);
+  let end = null;
+  if (to){ end = new Date(`${d}T${to}`); if (end <= start) end.setDate(end.getDate()+1); } // past midnight
+  const rateV = document.getElementById('em-rate').value;
+  const rec = { jobId, start:start.toISOString(), end:end ? end.toISOString() : null,
+    breakMin: Math.max(0, parseInt(document.getElementById('em-break').value)||0),
+    rate: rateV === '' ? null : parseFloat(rateV), note: document.getElementById('em-note').value.trim(), updatedAt: nowIso() };
+  if (!end && liveEntries().some(x => x.jobId === jobId && !x.end && x.id !== editEntId)){ err.textContent = 'That job is already clocked in. Add an end time.'; return; }
+  if (editEntId) Object.assign(entries.find(x => x.id === editEntId), rec);
+  else entries.push({ id:uid(), ...rec });
+  closeModal('ent-modal'); scheduleSave();
+};
+document.getElementById('em-del').onclick = () => {
+  const e = entries.find(x => x.id === editEntId); if (!e || !confirm('Delete this entry?')) return;
+  e.deleted = true; e.updatedAt = nowIso();
+  closeModal('ent-modal'); scheduleSave();
+};
+
+// ── CSV export ──
+function csvCell(v){ v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; }
+function exportCsv(list, name){
+  const rows = [['Job','Date','In','Out','Break (min)','Hours (h:mm)','Hours (decimal)','Rate €','Earned €','Note']];
+  for (const e of list.sort((a,b) => a.start.localeCompare(b.start))){
+    const s = new Date(e.start), en = e.end ? new Date(e.end) : null, m = entMinutes(e);
+    rows.push([(jobById(e.jobId)||{}).name||'', dayStr(s), timeStr(s), en ? (dayStr(en)!==dayStr(s) ? dayStr(en)+' ' : '') + timeStr(en) : '', e.breakMin||0, fmtHM(m), fmtDec(m), entRate(e).toFixed(2), entEarn(e).toFixed(2), e.note||'']);
+  }
+  const blob = new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n')], { type:'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+document.getElementById('rp-csv').onclick = () => { const [a,b,l] = rpRange(); exportCsv(liveEntries().filter(e => inRange(e,a,b)), `hours ${l.replace(/[^\w\- ]/g,'')}.csv`); };
+document.getElementById('all-csv').onclick = () => exportCsv(liveEntries(), `hours all ${dayStr(new Date())}.csv`);
+
+// ── HoursTracker import ──
+function parseCsv(text){
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/)[0];
+  const delim = (first.match(/;/g)||[]).length > (first.match(/,/g)||[]).length ? ';' : (first.includes('\t') ? '\t' : ',');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true;
+    else if (c === delim){ row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r'){ if (c === '\r' && text[i+1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length){ row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+const norm = s => s.toLowerCase().replace(/[^a-z]/g, '');
+function findCol(hdr, ...names){ for (const n of names){ const i = hdr.findIndex(h => norm(h) === n); if (i >= 0) return i; } for (const n of names){ const i = hdr.findIndex(h => norm(h).includes(n)); if (i >= 0) return i; } return -1; }
+
+// returns [a,b,y,h,mi] raw pieces so day/month order can be decided over the whole file
+function splitDate(s){
+  s = (s||'').trim(); if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2})/);
+  if (m) return { iso:true, y:+m[1], a:+m[2], b:+m[3], h:+m[4], mi:+m[5] };
+  m = s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4}),?\s+(\d{1,2})[:.](\d{2})(?::\d{2})?\s*([ap]\.?m\.?)?/i);
+  if (m){
+    let h = +m[4]; const ap = (m[6]||'').toLowerCase()[0];
+    if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
+    let y = +m[3]; if (y < 100) y += 2000;
+    return { iso:false, a:+m[1], b:+m[2], y, h, mi:+m[5], dot:s.includes('.') && !/[ap]\.m/i.test(s) };
+  }
+  // "Jan 5, 2024 9:00 AM" / "5 Jan 2024 09:00"
+  const t = Date.parse(s.replace(/ at /i, ' '));
+  if (!isNaN(t)){ const d = new Date(t); return { date:d }; }
+  return null;
+}
+function buildDate(p, dayFirst){
+  if (!p) return null;
+  if (p.date) return p.date;
+  if (p.iso) return new Date(p.y, p.a-1, p.b, p.h, p.mi);
+  const [d, mo] = dayFirst ? [p.a, p.b] : [p.b, p.a];
+  const r = new Date(p.y, mo-1, d, p.h, p.mi);
+  return isNaN(r) || r.getMonth() !== mo-1 ? null : r;
+}
+function parseDurMin(s){
+  s = (s||'').trim(); if (!s) return null;
+  let m = s.match(/^(\d+):(\d{2})(?::(\d{2}))?$/); if (m) return +m[1]*60 + +m[2] + (m[3]? +m[3]/60 : 0);
+  m = s.match(/^(?:(\d+(?:[.,]\d+)?)\s*h)?\s*(?:(\d+)\s*m)?/i); if (m && (m[1]||m[2])) return (parseFloat((m[1]||'0').replace(',','.'))*60) + (+m[2]||0);
+  const n = parseFloat(s.replace(',', '.')); return isNaN(n) ? null : n*60; // decimal hours
+}
+const parseMoney = s => { s = (s||'').replace(/[^\d.,\-]/g, ''); if (!s) return null; if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g,'').replace(',', '.'); else s = s.replace(/,/g,''); const n = parseFloat(s); return isNaN(n) ? null : n; };
+
+let importRows = null;
+document.getElementById('imp-file').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  const text = await f.text();
+  ev.target.value = '';
+  const rows = parseCsv(text);
+  const err = document.getElementById('imp-err'); err.textContent = '';
+  if (rows.length < 2){ alert('That file looks empty.'); return; }
+  const hdr = rows[0];
+  const c = {
+    job: findCol(hdr, 'job','jobname','project','client'),
+    inn: findCol(hdr, 'clockedin','clockin','start','startdate','in','begin'),
+    out: findCol(hdr, 'clockedout','clockout','end','enddate','out','finish'),
+    dur: findCol(hdr, 'duration','hours','totaltime','time'),
+    brk: findCol(hdr, 'breaks','break','breakduration','totalbreaks'),
+    rate: findCol(hdr, 'hourlyrate','rate'),
+    note: findCol(hdr, 'comment','comments','notes','note','description'),
+  };
+  if (c.inn < 0){ alert('Couldn\'t find a clock-in/start column. Headers found:\n' + hdr.join(' | ')); return; }
+  const data = rows.slice(1).map(r => ({ r, pin:splitDate(r[c.inn]), pout:c.out>=0 ? splitDate(r[c.out]) : null }));
+  // decide day-first: any first part > 12 → day-first; any second part > 12 → month-first; dotted dates → day-first
+  let df = null;
+  for (const x of data) for (const p of [x.pin, x.pout]) if (p && !p.iso && !p.date){ if (p.a > 12) df = true; else if (p.b > 12 && df === null) df = false; if (p.dot && df === null) df = true; }
+  const ambiguous = df === null;
+  document.getElementById('imp-df-row').style.display = data.some(x => x.pin && !x.pin.iso && !x.pin.date) ? '' : 'none';
+  document.getElementById('imp-dayfirst').checked = df !== false;
+  importRows = { data, c, hdr, ambiguous };
+  previewImport();
+  document.getElementById('imp-modal').classList.add('show');
+});
+document.getElementById('imp-dayfirst').onchange = previewImport;
+
+function buildImport(){
+  const { data, c } = importRows;
+  const dayFirst = document.getElementById('imp-dayfirst').checked;
+  const out = [], bad = [];
+  for (const { r, pin, pout } of data){
+    const start = buildDate(pin, dayFirst);
+    if (!start){ bad.push(r.join(' | ')); continue; }
+    let end = buildDate(pout, dayFirst);
+    const dur = c.dur >= 0 ? parseDurMin(r[c.dur]) : null;
+    let brk = c.brk >= 0 ? parseDurMin(r[c.brk]) : null;
+    if (!end && dur != null) end = new Date(start.getTime() + (dur + (brk||0))*60000);
+    if (end && end <= start) end = new Date(end.getTime() + 864e5);
+    if (end && brk == null && dur != null){ const gap = (end - start)/60000 - dur; if (gap >= 1) brk = gap; }
+    out.push({ job: (c.job>=0 ? r[c.job] : '').trim() || 'Imported', start, end, brk: Math.round(brk||0),
+      rate: c.rate>=0 ? parseMoney(r[c.rate]) : null, note: c.note>=0 ? (r[c.note]||'').trim() : '' });
+  }
+  return { out, bad };
+}
+function previewImport(){
+  const { out, bad } = buildImport();
+  const jobsIn = [...new Set(out.map(x => x.job))];
+  const existing = new Set(liveEntries().map(e => (jobById(e.jobId)||{}).name?.toLowerCase() + '|' + e.start.slice(0,16)));
+  const dupes = out.filter(x => existing.has(x.job.toLowerCase() + '|' + x.start.toISOString().slice(0,16))).length;
+  const span = out.length ? `${dayStr(new Date(Math.min(...out.map(x=>x.start))))} → ${dayStr(new Date(Math.max(...out.map(x=>x.start))))}` : '';
+  const tot = out.reduce((s,x) => s + (x.end ? (x.end - x.start)/60000 - x.brk : 0), 0);
+  document.getElementById('imp-sum').innerHTML =
+    `<b>${out.length}</b> entries · ${span}<br>${fmtHM(tot)} hours in total · jobs: ${jobsIn.map(esc).join(', ')}` +
+    (dupes ? `<br>${dupes} already here, will be skipped` : '') +
+    (bad.length ? `<br><span style="color:var(--warn)">${bad.length} rows couldn't be read and will be left out</span>` : '') +
+    (importRows.ambiguous ? `<br><span style="color:var(--warn)">Can't tell day/month order from this file — check the dates below look right.</span>` : '');
+  document.getElementById('imp-prev').textContent = out.slice(0, 12).map(x =>
+    `${fmtDay(x.start)}${x.start.getFullYear()}  ${timeStr(x.start)}–${x.end?timeStr(x.end):'?'}${x.brk?` −${x.brk}m`:''}  ${x.job}${x.rate?`  €${x.rate}`:''}${x.note?`  "${x.note}"`:''}`
+  ).join('\n') + (out.length > 12 ? `\n… and ${out.length-12} more` : '') + (bad.length ? `\n\nUnreadable:\n${bad.slice(0,3).join('\n')}` : '');
+}
+document.getElementById('imp-go').onclick = () => {
+  const { out } = buildImport();
+  const ts = nowIso();
+  const existing = new Set(liveEntries().map(e => (jobById(e.jobId)||{}).name?.toLowerCase() + '|' + e.start.slice(0,16)));
+  let added = 0;
+  for (const x of out){
+    let j = liveJobs().find(j => j.name.toLowerCase() === x.job.toLowerCase());
+    if (!j){
+      // job rate = most recent rate seen for it in the file
+      const rates = out.filter(y => y.job === x.job && y.rate).sort((a,b) => b.start - a.start);
+      j = { id:uid(), name:x.job, rate: rates[0]?.rate || 0, color: COLOURS[liveJobs().length % COLOURS.length], updatedAt:ts };
+      jobs.push(j);
+    }
+    if (existing.has(x.job.toLowerCase() + '|' + x.start.toISOString().slice(0,16))) continue;
+    entries.push({ id:uid(), jobId:j.id, start:x.start.toISOString(), end:x.end ? x.end.toISOString() : null, breakMin:x.brk,
+      rate: x.rate != null && x.rate !== +j.rate ? x.rate : null, note:x.note, src:'hourstracker', updatedAt:ts });
+    added++;
+  }
+  closeModal('imp-modal'); scheduleSave();
+  setTimeout(() => alert(`Imported ${added} entries.`), 50);
+};
+
+// ── misc ──
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + b.dataset.tab));
+}));
+
+loadData();
+</script>
+</body>
+</html>
