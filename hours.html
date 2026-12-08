@@ -654,7 +654,7 @@ document.getElementById('all-csv').onclick = () => exportCsv(liveEntries(), `hou
 
 // ── HoursTracker import ──
 function parseCsv(text){
-  text = text.replace(/^﻿/, '');
+  text = text.replace(/^﻿/, '').replace(/^sep=.?\r?\n/i, '');  // Excel hint line HoursTracker adds
   const first = text.split(/\r?\n/)[0];
   const delim = (first.match(/;/g)||[]).length > (first.match(/,/g)||[]).length ? ';' : (first.includes('\t') ? '\t' : ',');
   const rows = []; let row = [], cell = '', q = false;
@@ -746,10 +746,12 @@ function buildImport(){
     if (!start){ bad.push(r.join(' | ')); continue; }
     let end = buildDate(pout, dayFirst);
     const dur = c.dur >= 0 ? parseDurMin(r[c.dur]) : null;
-    let brk = c.brk >= 0 ? parseDurMin(r[c.brk]) : null;
+    // HoursTracker writes breaks as "0:09 (14:31 to 14:40);0:12 (…)" — sum the durations
+    let brk = c.brk >= 0 && (r[c.brk]||'').trim() ? (r[c.brk].match(/\d+:\d{2}(?=\s*\()/g) || [r[c.brk]]).reduce((s,x) => s + (parseDurMin(x)||0), 0) : null;
     if (!end && dur != null) end = new Date(start.getTime() + (dur + (brk||0))*60000);
     if (end && end <= start) end = new Date(end.getTime() + 864e5);
-    if (end && brk == null && dur != null){ const gap = (end - start)/60000 - dur; if (gap >= 1) brk = gap; }
+    // Duration is the net figure (after breaks and paused time), so trust it over the break list
+    if (end && dur != null){ const gap = (end - start)/60000 - dur; brk = gap >= 0.5 ? gap : 0; }
     out.push({ job: (c.job>=0 ? r[c.job] : '').trim() || 'Imported', start, end, brk: Math.round(brk||0),
       rate: c.rate>=0 ? parseMoney(r[c.rate]) : null, note: c.note>=0 ? (r[c.note]||'').trim() : '' });
   }
