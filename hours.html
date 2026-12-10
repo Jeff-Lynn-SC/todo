@@ -155,6 +155,28 @@ html,body{min-height:100%;background:var(--bg);font-family:'DM Mono',monospace;c
   </div>
 </div>
 
+<!-- clock at a chosen time -->
+<div id="at-modal" class="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="at-title">Job</div>
+    <div id="at-in-sec">
+      <div class="field-group"><div class="field-lbl">Clock in at</div><input id="at-in" class="field-inp" type="time"></div>
+      <div class="modal-row"><button class="modal-save" onclick="atClockIn()">Clock in</button></div>
+    </div>
+    <div id="at-run-sec">
+      <div class="field-group"><div class="field-lbl">Clock out at</div><input id="at-out" class="field-inp" type="time"></div>
+      <div class="modal-row"><button class="modal-save" onclick="atClockOut()">Clock out</button></div>
+      <div class="field-row" style="margin-top:1rem">
+        <div class="field-group"><div class="field-lbl">Break from</div><input id="at-bfrom" class="field-inp" type="time"></div>
+        <div class="field-group"><div class="field-lbl">to</div><input id="at-bto" class="field-inp" type="time"></div>
+      </div>
+      <div class="modal-row"><button class="modal-save" onclick="atBreak()">Add break</button></div>
+    </div>
+    <div class="field-error" id="at-err"></div>
+    <div class="modal-row"><button class="modal-cancel" onclick="closeModal('at-modal')">Cancel</button></div>
+  </div>
+</div>
+
 <!-- job editor -->
 <div id="job-modal" class="modal">
   <div class="modal-box">
@@ -432,6 +454,7 @@ function renderClock(){
             : `<div class="job-meta">This week ${fmtHM(wk.m)}${j.rate?` · ${fmtEur(+j.rate)}/h`:''}</div>`}
       </div>
       ${r ? `<button class="ghost-btn" style="padding:.5rem .6rem" onclick="addBreak('${r.id}')">+15 break</button>` : ''}
+      <button class="ghost-btn" style="padding:.5rem .6rem" onclick="openAt('${j.id}')">At…</button>
       <button class="clock-btn${r?' out':''}" onclick="toggleClock('${j.id}')">${r ? 'Clock out' : 'Clock in'}</button>
     </div>`;
   }).join('');
@@ -448,6 +471,48 @@ function toggleClock(jobId){
   if (r){ r.end = ts; r.updatedAt = ts; }
   else entries.push({ id:uid(), jobId, start:ts, end:null, breakMin:0, note:'', updatedAt:ts });
   scheduleSave();
+}
+// "At…": clock in / out or log a break at a chosen time (latest past occurrence of that time)
+let atJob = null;
+function pastAt(hhmm){
+  const [h,m] = hhmm.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0);
+  if (d.getTime() > Date.now() + 60000) d.setDate(d.getDate()-1);
+  return d;
+}
+function openAt(jobId){
+  atJob = jobId;
+  const r = running(jobId), now = new Date(), b = new Date(now.getTime() - 15*60000);
+  document.getElementById('at-title').textContent = (jobById(jobId)||{}).name || 'Job';
+  document.getElementById('at-in-sec').style.display = r ? 'none' : '';
+  document.getElementById('at-run-sec').style.display = r ? '' : 'none';
+  ['at-in','at-out','at-bto'].forEach(id => document.getElementById(id).value = timeStr(now));
+  document.getElementById('at-bfrom').value = timeStr(r && new Date(r.start) > b ? new Date(r.start) : b);
+  document.getElementById('at-err').textContent = '';
+  document.getElementById('at-modal').classList.add('show');
+}
+function atClockIn(){
+  const t = document.getElementById('at-in').value, err = document.getElementById('at-err');
+  if (!t){ err.textContent = 'Pick a time.'; return; }
+  if (running(atJob)){ err.textContent = 'Already clocked in.'; return; }
+  entries.push({ id:uid(), jobId:atJob, start:pastAt(t).toISOString(), end:null, breakMin:0, note:'', updatedAt:nowIso() });
+  closeModal('at-modal'); scheduleSave();
+}
+function atClockOut(){
+  const t = document.getElementById('at-out').value, err = document.getElementById('at-err'), r = running(atJob);
+  if (!t || !r){ err.textContent = 'Pick a time.'; return; }
+  const end = pastAt(t);
+  if (end <= new Date(r.start)){ err.textContent = `That's before you clocked in (${timeStr(new Date(r.start))}).`; return; }
+  r.end = end.toISOString(); r.updatedAt = nowIso();
+  closeModal('at-modal'); scheduleSave();
+}
+function atBreak(){
+  const f = document.getElementById('at-bfrom').value, t = document.getElementById('at-bto').value, err = document.getElementById('at-err'), r = running(atJob);
+  if (!f || !t || !r){ err.textContent = 'Pick both times.'; return; }
+  const a = pastAt(f), b = pastAt(t);
+  if (a < new Date(r.start)){ err.textContent = `Break starts before you clocked in (${timeStr(new Date(r.start))}).`; return; }
+  if (b <= a){ err.textContent = 'Break must end after it starts.'; return; }
+  r.breakMin = (r.breakMin||0) + Math.round((b - a)/60000); r.updatedAt = nowIso();
+  closeModal('at-modal'); scheduleSave();
 }
 function addBreak(id){ const e = entries.find(x => x.id === id); if (!e) return; e.breakMin = (e.breakMin||0) + 15; e.updatedAt = nowIso(); scheduleSave(); }
 
