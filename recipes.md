@@ -28,3 +28,6 @@ Passata, smoked paprika, miso, sugar, pinch of onion powder, pinch of garlic pow
 
 ## Crispy Chickpea Fried Rice
 Serves 2. Dry 1 tin chickpeas well, fry in 2 tbsp oil on high 8–10 min till crackling. Push aside. Add spring onion (keep tops), 1 garlic clove, ~150g veg (peas/carrot/pepper), 2–3 min. Add 300g cold leftover rice, let it catch, toss till piping hot. Scramble 2 eggs in a gap, mix through. Finish with 1 tbsp soy + 1 tsp miso loosened in 1 tbsp water. Top with spring onion tops; chilli flakes on the side (mild for Maryam).
+
+## Thai Green Curry with Sweet Potato, Broccoli & Tofu
+Serves 2 (stretches to guests with more rice). Fry 200g cubed firm tofu in 1 tbsp oil till golden, set aside. Fry 2 tbsp green curry paste (check veggie) 1 min. Add thick top of 400ml tin coconut milk, sizzle 1 min, then rest of tin + 100ml water. Add 400g sweet potato (2cm cubes), simmer 11 min. Add 350g broccoli florets + tofu, simmer 4–5 min. Season: 1 tbsp soy, 1 tsp sugar, ½ lime (or 1 tsp bottled lemon juice). Basil/coriander if you have it. Less water for a thicker sauce. Rice: 150g to 225ml water, 12 min covered on lowest heat, rest 5.
